@@ -52,8 +52,11 @@ module Servant.TypeScript (
   , defaultServantTypeScriptOptions
   , extraTypes
   , getFileKey
+  , typeDeclsFile
   , getFunctionName
   , getFunctions
+  , generateTsConfig
+  , generatePackageJson
 
   -- * Types
   , LangTS
@@ -95,9 +98,51 @@ writeTypeScriptLibrary = writeTypeScriptLibrary' defaultServantTypeScriptOptions
 
 -- | Write the TypeScript client library for the given API to the given folder.
 writeTypeScriptLibrary' :: forall api. MainConstraints api => ServantTypeScriptOptions -> Proxy api -> FilePath -> IO ()
-writeTypeScriptLibrary' opts _ rootDir = flip runReaderT opts $ do
-  writeClientTypes (Proxy @api) rootDir
-  writeClientLibraries (Proxy @api) rootDir
+writeTypeScriptLibrary' opts _ rootDir = do
+  flip runReaderT opts $ do
+    writeClientTypes (Proxy @api) rootDir
+    writeClientLibraries (Proxy @api) rootDir
+    when (generateTsConfig opts) (writeTsConfigJson rootDir)
+    when (generatePackageJson opts) (writePackageJson rootDir)
+
+writeTsConfigJson :: FilePath -> ReaderT ServantTypeScriptOptions IO ()
+writeTsConfigJson folder = do
+  let content = [i|{
+  "compilerOptions": {
+    "target": "ESNext",
+    "moduleDetection": "force",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true,
+
+    "strict": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noPropertyAccessFromIndexSignature": false
+  },
+  "include": ["."]
+}|]
+  liftIO $ writeFile (folder </> "tsconfig.json") content
+
+writePackageJson :: FilePath -> ReaderT ServantTypeScriptOptions IO ()
+writePackageJson folder = do
+  let content = [i|{
+  "type": "module",
+  "scripts": {
+    "type-check": "tsc --noEmit --strict"
+  },
+  "dependencies": {
+    "axios": "^1.11.0",
+    "query-string": "^9.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}|]
+  liftIO $ writeFile (folder </> "package.json") content
 
 writeClientTypes :: forall api. (
   HasForeign LangTSDecls [TSDeclaration] api
@@ -111,7 +156,8 @@ writeClientTypes _ folder = do
   extra <- asks extraTypes
   let decls' = mconcat [getTypeScriptDeclarations x | TSType x <- extra]
 
-  liftIO $ writeFile (folder </> "client.d.ts") (formatTSDeclarations (L.nub (decls <> decls')))
+  typeFile <- asks typeDeclsFile
+  liftIO $ writeFile (folder </> typeFile) (formatTSDeclarations (L.nub (decls <> decls')))
 
 writeClientLibraries :: forall api. (
   HasForeign LangTS T.Text api
