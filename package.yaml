@@ -50,6 +50,7 @@ library:
   exposed-modules:
   - Servant.TypeScript
   - Servant.TypeScript.GetFunctions
+  - Servant.TypeScript.Axios
 
 executables:
   servant-typescript-exe:
@@ -62,6 +63,15 @@ executables:
     dependencies:
     - servant-typescript
     - temporary
+  bookstore:
+    main:                bookstore.hs
+    source-dirs:         examples/bookstore
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    - -with-rtsopts=-N
+    dependencies:
+    - servant-typescript
 
 tests:
   servant-typescript-test:

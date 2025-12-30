@@ -1,0 +1,13 @@
+{
+  "type": "module",
+  "scripts": {
+    "type-check": "tsc --noEmit --strict"
+  },
+  "dependencies": {
+    "axios": "^1.11.0",
+    "query-string": "^9.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

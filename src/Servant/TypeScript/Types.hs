@@ -38,6 +38,9 @@ data ServantTypeScriptOptions = ServantTypeScriptOptions {
   -- Default implementation is @const "client.ts"@.
   , getFileKey :: Req T.Text -> FilePath
 
+  -- | The output file of type declarations
+  , typeDeclsFile :: FilePath
+
   -- | Mangle a given request into a corresponding client function name.
   -- By default, just prepends the HTTP method to the camel-cased route.
   , getFunctionName :: Req T.Text -> T.Text
@@ -57,6 +60,12 @@ data ServantTypeScriptOptions = ServantTypeScriptOptions {
   --
   -- The first argument passed to 'getFunctions' is the 'getFunctionName' function.
   , getFunctions :: (Req T.Text -> T.Text) -> [Req T.Text] -> T.Text
+
+  -- | Generarte tsconfig.json base on common practices
+  , generateTsConfig :: Bool
+
+  -- | Generarte package.json example
+  , generatePackageJson :: Bool
   }
 
 -- | Reasonable default options.
@@ -66,9 +75,15 @@ defaultServantTypeScriptOptions = ServantTypeScriptOptions {
 
   , getFileKey = const "client.ts"
 
+  , typeDeclsFile = "client.d.ts"
+
   , getFunctionName = \req -> case req ^. (reqFuncName . _FunctionName) of
       (method:xs) -> toCamelList $ fmap snakeToCamel (method:xs)
       _ -> error [i|Case not handled in getFunctionName: '#{req}'|]
 
   , getFunctions = GetFunctions.getFunctions
+
+  , generateTsConfig = False
+
+  , generatePackageJson = False
   }
